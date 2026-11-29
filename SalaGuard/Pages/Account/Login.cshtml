@@ -1,0 +1,55 @@
+@page
+@model SalaGuard.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Logowanie";
+}
+
+<div class="card card-narrow">
+    <h1>Logowanie do SalaGuard</h1>
+
+    @if (!string.IsNullOrEmpty(Model.InfoBanner))
+    {
+        <div class="alert alert-warn">@Model.InfoBanner</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.LockoutBanner))
+    {
+        <div class="alert alert-error"><strong>Blokada bezpieczeństwa:</strong> @Model.LockoutBanner</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-error">@Model.ErrorMessage</div>
+    }
+
+    <form method="post" autocomplete="off">
+        <div class="form-group">
+            <label asp-for="Input.Username">Login</label>
+            <input asp-for="Input.Username" type="text" autofocus required />
+        </div>
+        <div class="form-group">
+            <label asp-for="Input.Password">Hasło</label>
+            <input asp-for="Input.Password" type="password" required />
+        </div>
+
+        @* Moduł 2: Ukryte pole-pułapka na boty (honeypot) *@
+        <div class="hp-field" aria-hidden="true">
+            <label for="Input_Website">Strona WWW (zostaw puste)</label>
+            <input asp-for="Input.Website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        @if (Model.IsCaptchaEnabled && Model.Captcha is not null)
+        {
+            <div class="form-group">
+                <label asp-for="Input.CaptchaAnswer">Weryfikacja CAPTCHA (Wariant 5 — ASCII Art)</label>
+                <pre class="ascii-captcha" data-challenge-id="@Model.Captcha.ChallengeId">@Model.Captcha.AsciiArt</pre>
+                <input type="hidden" name="Input.CaptchaChallengeId" value="@Model.Captcha.ChallengeId" />
+                <div style="display:flex; gap:0.5rem; align-items:center; margin-top:0.4rem;">
+                    <input asp-for="Input.CaptchaAnswer" type="text" placeholder="Przepisz 5 znaków z powyższego rysunku" required />
+                    <a class="btn btn-secondary btn-sm" asp-page="/Account/Login" title="Wygeneruj nowe wyzwanie">Odśwież</a>
+                </div>
+                <span class="muted">Wyzwanie jednorazowe, ważne @Model.Captcha.TtlSeconds s (do @Model.Captcha.ExpiresUtc.ToLocalTime().ToString("HH:mm:ss")).</span>
+            </div>
+        }
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Zaloguj się</button>
+    </form>
+</div>

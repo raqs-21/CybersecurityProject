@@ -1,0 +1,44 @@
+@page
+@model SalaGuard.Pages.Admin.AuditModel
+@{
+    ViewData["Title"] = "Dziennik zdarzeń";
+}
+
+<div class="card">
+    <h1>Dziennik zdarzeń (ostatnie 100 wpisów)</h1>
+    <p class="muted">Podstawa przygotowana pod rozbudowę w Modułach 2 i 3.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Czas</th>
+                <th>Użytkownik</th>
+                <th>Akcja</th>
+                <th>Status</th>
+                <th>Szczegóły</th>
+                <th>IP</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Model.Logs)
+            {
+                <tr>
+                    <td>@log.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@log.Username</td>
+                    <td><code>@log.Action</code></td>
+                    <td>
+                        @if (log.Success)
+                        {
+                            <span class="badge badge-ok">OK</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-danger">BŁĄD</span>
+                        }
+                    </td>
+                    <td>@log.Details</td>
+                    <td>@log.IpAddress</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

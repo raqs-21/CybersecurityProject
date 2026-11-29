@@ -1,0 +1,74 @@
+@page
+@model SalaGuard.Pages.IndexModel
+@{
+    ViewData["Title"] = "Harmonogram rezerwacji";
+}
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h1 style="margin:0;">Harmonogram rezerwacji sal</h1>
+        @if (Model.CanCreateReservation)
+        {
+            <a class="btn btn-primary" asp-page="/Reservations/Create">+ Nowa rezerwacja</a>
+        }
+    </div>
+    <p class="muted">
+        @if (!Model.CanCreateReservation)
+        {
+            <span>Posiadasz rolę <strong>Gość</strong> (tylko odczyt). Próba wejścia na <a asp-page="/Reservations/Create">/Reservations/Create</a> lub <a asp-page="/Admin/Users">/Admin/Users</a> zwróci kod HTTP 403.</span>
+        }
+        else if (!Model.CanManageAllReservations)
+        {
+            <span>Posiadasz rolę <strong>Pracownik</strong>. Możesz tworzyć rezerwacje i anulować wyłącznie własne.</span>
+        }
+        else
+        {
+            <span>Posiadasz rolę <strong>Administrator</strong>. Masz pełny dostęp do zarządzania rezerwacjami, salami, użytkownikami i polityką bezpieczeństwa.</span>
+        }
+    </p>
+
+    @if (Model.Reservations.Count == 0)
+    {
+        <p class="muted">Brak zaplanowanych rezerwacji.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Sala</th>
+                    <th>Tytuł</th>
+                    <th>Od</th>
+                    <th>Do</th>
+                    <th>Rezerwujący</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Reservations)
+                {
+                    var canDelete = Model.CanManageAllReservations || (Model.CanCreateReservation && r.UserId == Model.CurrentUserId);
+                    <tr>
+                        <td><strong>@r.Room.Name</strong></td>
+                        <td>@r.Title</td>
+                        <td>@r.StartUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.EndUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@r.User.FullName (@r.User.Username)</td>
+                        <td>
+                            @if (canDelete)
+                            {
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" style="margin:0;">
+                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Anulować tę rezerwację?');">Anuluj</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="muted">Brak uprawnień</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

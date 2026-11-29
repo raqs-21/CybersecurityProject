@@ -1,0 +1,160 @@
+@page
+@model SalaGuard.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Panel administratora — Użytkownicy";
+    var nowUtc = DateTime.UtcNow;
+}
+
+@if (TempData["GeneratedOtpValue"] is string otpVal)
+{
+    <div class="card" style="border: 2px solid #d97706; background: #fffbeb;">
+        <h2>Wygenerowane hasło jednorazowe (Wariant 5)</h2>
+        <p>Przekaż poniższe hasło użytkownikowi <strong>@TempData["GeneratedOtpUser"]</strong>. W bazie zapisano wyłącznie hash Argon2id — po odświeżeniu strony hasło nie będzie już widoczne.</p>
+        <div class="otp-box">@otpVal</div>
+        <p class="muted">Format: 14 znaków alfanumerycznych | Ważne do: <strong>@TempData["GeneratedOtpExpires"]</strong> (24 h)</p>
+    </div>
+}
+
+<div class="card">
+    <h1>Zarządzanie użytkownikami</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Login</th>
+                <th>Imię i nazwisko</th>
+                <th>Rola</th>
+                <th>Status</th>
+                <th>Hasło / 2FA</th>
+                <th>Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model.Users)
+            {
+                bool isTempLocked = u.LockoutEndUtc.HasValue && u.LockoutEndUtc.Value > nowUtc;
+                <tr>
+                    <td>
+                        <strong>@u.Username</strong>
+                        @if (u.IsSystemAccount)
+                        {
+                            <span class="badge badge-warn">STAŁE</span>
+                        }
+                        @if (u.IsHoneytokenAccount)
+                        {
+                            <span class="badge badge-danger">HONEYTOKEN</span>
+                        }
+                    </td>
+                    <td>
+                        @u.FullName<br />
+                        <span class="muted">@u.Email</span>
+                    </td>
+                    <td>@u.Role.Name</td>
+                    <td>
+                        @if (u.IsHoneytokenAccount)
+                        {
+                            <span class="badge badge-danger">Pułapka Canary</span>
+                        }
+                        else if (u.IsBlocked)
+                        {
+                            <span class="badge badge-danger">Zablokowany (Admin)</span>
+                        }
+                        else if (isTempLocked)
+                        {
+                            var mins = Math.Ceiling((u.LockoutEndUtc!.Value - nowUtc).TotalMinutes);
+                            <span class="badge badge-warn">Blokada czasowa (~@mins min)</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-ok">Aktywny</span>
+                            @if (u.FailedLoginAttempts > 0)
+                            {
+                                <br /><span class="muted">Błędne próby: @u.FailedLoginAttempts</span>
+                            }
+                        }
+                    </td>
+                    <td>
+                        @if (u.IsHoneytokenAccount)
+                        {
+                            <span class="muted">Konto nie służy do logowania</span>
+                        }
+                        else if (u.IsOneTimePassword)
+                        {
+                            <span class="badge badge-warn">OTP do @u.OneTimePasswordExpiresUtc?.ToLocalTime().ToString("MM-dd HH:mm")</span>
+                        }
+                        else if (u.MustChangePassword)
+                        {
+                            <span class="badge badge-warn">Wymuszona zmiana</span>
+                        }
+                        else
+                        {
+                            <span class="muted">Zmienione @u.PasswordChangedUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                        }
+                        <br />
+                        <span class="muted">2FA: @(u.TwoFactorEnabled ? "Włączone" : "Wyłączone")</span>
+                    </td>
+                    <td>
+                        <div class="actions-inline">
+                            @if (!u.IsHoneytokenAccount)
+                            {
+                                <a class="btn btn-secondary btn-sm" asp-page="/Admin/EditUser" asp-route-id="@u.Id">Edytuj</a>
+                                <form method="post" asp-page-handler="ResetPassword" asp-route-id="@u.Id">
+                                    <button type="submit" class="btn btn-warn btn-sm" onclick="return confirm('Zresetować hasło i wygenerować nowe OTP (24 h)?');">Reset OTP</button>
+                                </form>
+                                @if (isTempLocked)
+                                {
+                                    <form method="post" asp-page-handler="UnlockTemp" asp-route-id="@u.Id">
+                                        <button type="submit" class="btn btn-primary btn-sm">Zdejmij blokadę</button>
+                                    </form>
+                                }
+                                @if (!u.IsSystemAccount)
+                                {
+                                    <form method="post" asp-page-handler="ToggleBlock" asp-route-id="@u.Id">
+                                        <button type="submit" class="btn btn-secondary btn-sm">@(u.IsBlocked ? "Odblokuj" : "Zablokuj")</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@u.Id">
+                                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Trwale usunąć konto @u.Username?');">Usuń</button>
+                                    </form>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">Skonfiguruj URL w zakładce Polityka</span>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card card-narrow" style="margin-left:0;">
+    <h2>Dodaj nowego użytkownika</h2>
+    <p class="muted">System automatycznie wygeneruje 14-znakowe hasło jednorazowe ważne 24 h oraz wymusi jego zmianę przy pierwszym logowaniu.</p>
+    <div asp-validation-summary="All" class="alert alert-error" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+
+    <form method="post" asp-page-handler="Create">
+        <div class="form-group">
+            <label asp-for="NewUser.Username">Login</label>
+            <input asp-for="NewUser.Username" type="text" required />
+        </div>
+        <div class="form-group">
+            <label asp-for="NewUser.FullName">Imię i nazwisko</label>
+            <input asp-for="NewUser.FullName" type="text" required />
+        </div>
+        <div class="form-group">
+            <label asp-for="NewUser.Email">E-mail</label>
+            <input asp-for="NewUser.Email" type="email" />
+        </div>
+        <div class="form-group">
+            <label asp-for="NewUser.RoleId">Rola</label>
+            <select asp-for="NewUser.RoleId">
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Id">@role.Name — @role.Description</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Utwórz konto i wygeneruj OTP</button>
+    </form>
+</div>

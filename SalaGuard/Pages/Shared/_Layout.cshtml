@@ -1,0 +1,106 @@
+@using System.Security.Claims
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SalaGuard</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="navbar">
+        <div>
+            <a class="brand" asp-page="/Index">SalaGuard</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-page="/Index">Rezerwacje</a>
+                <a asp-page="/Rooms/Index">Sale</a>
+                <a asp-page="/Account/ChangePassword">Zmień hasło</a>
+                <a asp-page="/Account/TwoFactor">2FA (TOTP)</a>
+                @if (User.IsInRole(RoleNames.Administrator))
+                {
+                    <a asp-page="/Admin/Users">Użytkownicy</a>
+                    <a asp-page="/Admin/Policy">Polityka haseł</a>
+                    <a asp-page="/Admin/Audit">Dziennik</a>
+                }
+            }
+        </div>
+        <div class="nav-right">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+                var badgeClass = role == RoleNames.Administrator ? "badge-admin" : role == RoleNames.Employee ? "badge-emp" : "badge-guest";
+                <span id="sessionTimer" class="session-timer" title="Pozostały czas sesji przy bezczynności">Sesja: --:--</span>
+                <span>@User.Identity.Name</span>
+                <span class="badge @badgeClass">@role</span>
+                <form method="post" asp-page="/Account/Logout" style="margin:0;">
+                    <button type="submit" class="btn-link-logout">Wyloguj</button>
+                </form>
+            }
+            else
+            {
+                <a asp-page="/Account/Login">Zaloguj się</a>
+            }
+        </div>
+    </header>
+
+    <main class="container">
+        @if (TempData["SuccessMessage"] is string okMsg)
+        {
+            <div class="alert alert-success">@okMsg</div>
+        }
+        @if (TempData["ErrorMessage"] is string errMsg)
+        {
+            <div class="alert alert-error">@errMsg</div>
+        }
+        @RenderBody()
+    </main>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script>
+            (function () {
+                const timerEl = document.getElementById('sessionTimer');
+                let remaining = null;
+
+                function formatTime(sec) {
+                    const m = Math.floor(sec / 60);
+                    const s = sec % 60;
+                    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                }
+
+                async function checkSession() {
+                    try {
+                        const res = await fetch('/Account/SessionStatus', { credentials: 'same-origin', cache: 'no-store' });
+                        if (!res.ok) {
+                            window.location.href = '/Account/Login?reason=timeout';
+                            return;
+                        }
+                        const data = await res.json();
+                        if (!data.active) {
+                            window.location.href = '/Account/Login?reason=timeout';
+                            return;
+                        }
+                        remaining = data.remainingSeconds;
+                        if (timerEl) timerEl.textContent = 'Sesja: ' + formatTime(Math.max(0, remaining));
+                    } catch {
+                        // pominięcie przejściowego błędu sieci
+                    }
+                }
+
+                checkSession();
+                setInterval(checkSession, 10000);
+                setInterval(() => {
+                    if (remaining !== null && remaining > 0) {
+                        remaining--;
+                        if (timerEl) timerEl.textContent = 'Sesja: ' + formatTime(remaining);
+                        if (remaining <= 0) {
+                            checkSession();
+                        }
+                    }
+                }, 1000);
+            })();
+        </script>
+    }
+</body>
+</html>

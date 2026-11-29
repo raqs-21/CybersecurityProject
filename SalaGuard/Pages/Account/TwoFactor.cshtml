@@ -1,0 +1,54 @@
+@page
+@model SalaGuard.Pages.Account.TwoFactorModel
+@{
+    ViewData["Title"] = "Uwierzytelnianie dwuskładnikowe (TOTP)";
+}
+
+<div class="card card-narrow">
+    <h1>Uwierzytelnianie dwuskładnikowe (TOTP)</h1>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-error">@Model.ErrorMessage</div>
+    }
+
+    @if (Model.IsEnabled)
+    {
+        <div class="alert alert-success">
+            2FA (TOTP) jest obecnie <strong>AKTYWNE</strong> dla Twojego konta.
+        </div>
+
+        <form method="post" asp-page-handler="Disable">
+            <div class="form-group">
+                <label asp-for="CurrentPasswordForDisable">Potwierdź bieżącym hasłem, aby wyłączyć 2FA</label>
+                <input asp-for="CurrentPasswordForDisable" type="password" required />
+            </div>
+            <button type="submit" class="btn btn-danger">Wyłącz 2FA</button>
+        </form>
+    }
+    else
+    {
+        <p class="muted">Zeskanuj poniższy kod QR w aplikacji uwierzytelniającej (Google Authenticator, Aegis, FreeOTP, Bitwarden) lub wpisz klucz ręcznie, a następnie potwierdź 6-cyfrowym kodem.</p>
+
+        @if (!string.IsNullOrEmpty(Model.QrCodeDataUri))
+        {
+            <div style="text-align:center; margin:1rem 0;">
+                <img src="@Model.QrCodeDataUri" alt="Kod QR TOTP" style="max-width:220px; border:1px solid #e5e7eb; padding:8px; background:#fff;" />
+            </div>
+        }
+
+        <div class="form-group">
+            <label>Klucz ręczny (Base32)</label>
+            <div class="otp-box" style="font-size:0.95rem;">@Model.PendingSecret</div>
+        </div>
+
+        <form method="post" asp-page-handler="Enable" autocomplete="off">
+            <input type="hidden" asp-for="PendingSecretInput" />
+            <div class="form-group">
+                <label asp-for="VerificationCode">Wpisz 6-cyfrowy kod z aplikacji, aby aktywować</label>
+                <input asp-for="VerificationCode" type="text" inputmode="numeric" maxlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Zweryfikuj i włącz 2FA</button>
+        </form>
+    }
+</div>

@@ -1,0 +1,15 @@
+@page "/Error/{code:int?}"
+@model SalaGuard.Pages.ErrorModel
+@{
+    ViewData["Title"] = Model.TitleText;
+}
+
+<div class="card card-narrow">
+    <h1>@Model.TitleText</h1>
+    <div class="alert alert-error">@Model.DescriptionText</div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p class="muted">Zalogowany jako: <strong>@User.Identity.Name</strong></p>
+    }
+    <a class="btn btn-primary" asp-page="/Index">Wróć na stronę główną</a>
+</div>

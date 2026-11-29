@@ -1,0 +1,23 @@
+@page
+@model SalaGuard.Pages.Account.Verify2faModel
+@{
+    ViewData["Title"] = "Weryfikacja dwuskładnikowa (TOTP)";
+}
+
+<div class="card card-narrow">
+    <h1>Weryfikacja dwuskładnikowa</h1>
+    <p class="muted">Wpisz 6-cyfrowy kod wygenerowany w Twojej aplikacji uwierzytelniającej (np. Google Authenticator, Aegis, FreeOTP).</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-error">@Model.ErrorMessage</div>
+    }
+
+    <form method="post" autocomplete="off">
+        <div class="form-group">
+            <label asp-for="Code">Kod TOTP (6 cyfr)</label>
+            <input asp-for="Code" type="text" inputmode="numeric" maxlength="6" autofocus required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Zweryfikuj i zaloguj</button>
+    </form>
+</div>

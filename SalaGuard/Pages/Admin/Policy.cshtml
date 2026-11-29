@@ -1,0 +1,114 @@
+@page
+@model SalaGuard.Pages.Admin.PolicyModel
+@{
+    ViewData["Title"] = "Polityka bezpieczeństwa";
+}
+
+<div class="grid-2">
+    <div class="card">
+        <h1>Polityka haseł, sesji i anty-bot (Wariant 5)</h1>
+        <div asp-validation-summary="All" class="alert alert-error" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+
+        <form method="post">
+            <h3>Moduł 1 — Hasła i sesja</h3>
+            <div class="form-group">
+                <label asp-for="Input.MinPasswordLength">Minimalna długość hasła (domyślnie 12)</label>
+                <input asp-for="Input.MinPasswordLength" type="number" min="8" max="64" required />
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">
+                    <input asp-for="Input.EnableHibpCheck" type="checkbox" />
+                    <span>Sprawdzanie haseł w Have I Been Pwned (k-anonimowość SHA-1)</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.PasswordExpirationDays">Ważność hasła w dniach (0 = brak okresowej wymiany)</label>
+                <input asp-for="Input.PasswordExpirationDays" type="number" min="0" max="3650" required />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.SessionIdleTimeoutMinutes">Czas bezczynności sesji (minuty)</label>
+                <input asp-for="Input.SessionIdleTimeoutMinutes" type="number" min="1" max="1440" required />
+            </div>
+
+            <hr style="border:none; border-top:1px solid #e5e7eb; margin:1.25rem 0;" />
+            <h3>Moduł 2 — Ochrona przed botami i wyciekiem</h3>
+
+            <div class="form-group">
+                <label asp-for="Input.MaxFailedLoginAttempts">Limit błędnych logowań przed blokadą konta</label>
+                <input asp-for="Input.MaxFailedLoginAttempts" type="number" min="1" max="20" required />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.AccountLockoutMinutes">Czas czasowej blokady konta (minuty — wg instrukcji 15)</label>
+                <input asp-for="Input.AccountLockoutMinutes" type="number" min="1" max="120" required />
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">
+                    <input asp-for="Input.EnableLoginCaptcha" type="checkbox" />
+                    <span>Wymagaj ASCII Art CAPTCHA przy logowaniu (Wariant 5)</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.CaptchaTtlSeconds">Czas ważności wyzwania CAPTCHA (sekundy)</label>
+                <input asp-for="Input.CaptchaTtlSeconds" type="number" min="30" max="600" required />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.IpRateLimitMaxAttempts">Limit prób logowania z jednego IP (ochrona przed Password Spraying)</label>
+                <input asp-for="Input.IpRateLimitMaxAttempts" type="number" min="3" max="200" required />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.IpRateLimitWindowMinutes">Okno czasowe dla limitu IP (minuty)</label>
+                <input asp-for="Input.IpRateLimitWindowMinutes" type="number" min="1" max="120" required />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Input.HoneytokenAlertUrl">Canarytoken URL dla konta-pułapki (<code>svc_backup_admin</code>)</label>
+                <input asp-for="Input.HoneytokenAlertUrl" type="text" placeholder="http://canarytokens.com/tags/.../index.html" />
+                <span class="muted">Wklej URL typu „Web bug / URL token” wygenerowany na <strong>canarytokens.org</strong>. Każda próba logowania na <code>svc_backup_admin</code> natychmiast wyśle alert na Twój e-mail.</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Zapisz politykę</button>
+        </form>
+        <p class="muted" style="margin-top:1rem;">Ostatnia modyfikacja: @Model.UpdatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</p>
+    </div>
+
+    <div>
+        <div class="card">
+            <h2>Narzędzia testowe i blokady (Moduł 2)</h2>
+            <p class="muted">
+                Aktywne wpisy prób IP w bieżącym oknie: <strong>@Model.RecentIpAttemptsCount</strong><br />
+                Konta z aktywną blokadą 15-minutową: <strong>@Model.LockedUsersCount</strong>
+            </p>
+            <div class="actions-inline" style="margin-top:0.8rem;">
+                <form method="post" asp-page-handler="ClearIpLimits">
+                    <button type="submit" class="btn btn-secondary">Wyczyść blokady IP</button>
+                </form>
+                <form method="post" asp-page-handler="UnlockAllAccounts">
+                    <button type="submit" class="btn btn-secondary">Odblokuj konta czasowo</button>
+                </form>
+                <form method="post" asp-page-handler="TestCanary">
+                    <button type="submit" class="btn btn-warn">Testuj alert Canarytoken</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Podsumowanie aktywnych warstw ochrony</h2>
+            <ul style="padding-left:1.2rem; margin:0; font-size:0.9rem;">
+                <li><strong>Limit IP (Password Spraying):</strong> zwrot <code>HTTP 429</code> po przekroczeniu limitu niezależnie od loginu.</li>
+                <li><strong>Honeypot w formularzu:</strong> ukryte pole CSS <code>Input.Website</code> wykrywa proste boty.</li>
+                <li><strong>CAPTCHA przy logowaniu (Wariant 5):</strong> jednorazowy ASCII Art z czasem ważności.</li>
+                <li><strong>Blokada konta:</strong> po N błędnych hasłach blokada na 15 min z licznikiem czasu na ekranie logowania.</li>
+                <li><strong>CAPTCHA przy zmianie hasła:</strong> Cloudflare Turnstile / Google reCAPTCHA v2 weryfikowane po stronie serwera.</li>
+                <li><strong>Konto-pułapka Canarytoken:</strong> konto <code>svc_backup_admin</code> zawsze odrzuca logowanie i wysyła alert.</li>
+            </ul>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,62 @@
+@page
+@model SalaGuard.Pages.Rooms.IndexModel
+@{
+    ViewData["Title"] = "Sale dydaktyczne";
+}
+
+<div class="card">
+    <h1>Lista sal dydaktycznych</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Nazwa sali</th>
+                <th>Liczba miejsc</th>
+                <th>Wyposażenie</th>
+                @if (Model.CanManageRooms)
+                {
+                    <th>Akcje</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var room in Model.Rooms)
+            {
+                <tr>
+                    <td><strong>@room.Name</strong></td>
+                    <td>@room.Capacity</td>
+                    <td>@room.Equipment</td>
+                    @if (Model.CanManageRooms)
+                    {
+                        <td>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@room.Id" style="margin:0;">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Usunąć salę wraz z jej rezerwacjami?');">Usuń</button>
+                            </form>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.CanManageRooms)
+{
+    <div class="card card-narrow" style="margin-left:0;">
+        <h2>Dodaj nową salę</h2>
+        <form method="post" asp-page-handler="Add">
+            <div class="form-group">
+                <label asp-for="NewRoom.Name">Nazwa sali</label>
+                <input asp-for="NewRoom.Name" type="text" required />
+            </div>
+            <div class="form-group">
+                <label asp-for="NewRoom.Capacity">Liczba miejsc</label>
+                <input asp-for="NewRoom.Capacity" type="number" min="1" max="1000" required />
+            </div>
+            <div class="form-group">
+                <label asp-for="NewRoom.Equipment">Wyposażenie</label>
+                <input asp-for="NewRoom.Equipment" type="text" />
+            </div>
+            <button type="submit" class="btn btn-primary">Dodaj salę</button>
+        </form>
+    </div>
+}
